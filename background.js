@@ -271,14 +271,21 @@ chrome.webRequest.onHeadersReceived.addListener(
 
     const isGoogleVideo = details.url.includes('googlevideo.com/videoplayback');
 
-    // Khusus YouTube googlevideo.com (sering memakai Content-Type: application/vnd.yt-ump atau octet-stream)
+    // Khusus YouTube googlevideo.com
     if (isGoogleVideo) {
+      // Abaikan request POST / SABR / UMP karena tidak bisa diunduh lewat GET biasa (hanya menghasilkan file 31 bytes)
+      if (details.method !== 'GET' || details.url.includes('sabr=1') || details.url.includes('ump=1')) {
+        return;
+      }
       try {
         const u = new URL(details.url);
         const itag = u.searchParams.get('itag') || '';
         const mimeParam = (u.searchParams.get('mime') || '').toLowerCase();
         const clen = parseInt(u.searchParams.get('clen') || '0', 10) || 0;
         const mapped = YT_ITAG_MAP[itag];
+
+        // Abaikan jika tidak ada itag atau bukan stream yang jelas
+        if (!itag && !mimeParam) return;
 
         let category = mapped?.category || (mimeParam.startsWith('audio/') ? 'audio' : 'video');
         let ext = mapped?.ext || (mimeParam.includes('webm') ? 'webm' : category === 'audio' ? 'm4a' : 'mp4');
