@@ -285,6 +285,14 @@
     }
   });
 
+  // Terima daftar format langsung dari yt-page-bridge.js (MAIN world)
+  window.addEventListener('message', (event) => {
+    if (event.source !== window || !event.data || event.data.source !== 'YT_IDM_BRIDGE') return;
+    if (Array.isArray(event.data.items) && event.data.items.length > 0) {
+      chrome.runtime.sendMessage({ type: 'ADD_DOM_MEDIA', items: event.data.items }).catch(() => {});
+    }
+  });
+
   chrome.storage.local.get(['showIdmOverlay'], (res) => {
     showOverlay = res.showIdmOverlay !== false;
     scanDomMedia();

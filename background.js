@@ -216,6 +216,42 @@ async function recordMediaItem(tabId, item) {
   }).catch(() => {});
 }
 
+const YT_ITAG_MAP = {
+  '18': { label: 'MP4 360p (Video+Audio)', category: 'video', ext: 'mp4' },
+  '22': { label: 'MP4 720p (Video+Audio)', category: 'video', ext: 'mp4' },
+  '137': { label: 'MP4 1080p (Video)', category: 'video', ext: 'mp4' },
+  '136': { label: 'MP4 720p (Video)', category: 'video', ext: 'mp4' },
+  '135': { label: 'MP4 480p (Video)', category: 'video', ext: 'mp4' },
+  '134': { label: 'MP4 360p (Video)', category: 'video', ext: 'mp4' },
+  '133': { label: 'MP4 240p (Video)', category: 'video', ext: 'mp4' },
+  '399': { label: 'MP4 AV1 1080p (Video)', category: 'video', ext: 'mp4' },
+  '398': { label: 'MP4 AV1 720p (Video)', category: 'video', ext: 'mp4' },
+  '397': { label: 'MP4 AV1 480p (Video)', category: 'video', ext: 'mp4' },
+  '313': { label: 'WEBM 4K 2160p (Video)', category: 'video', ext: 'webm' },
+  '271': { label: 'WEBM 1440p (Video)', category: 'video', ext: 'webm' },
+  '248': { label: 'WEBM 1080p (Video)', category: 'video', ext: 'webm' },
+  '247': { label: 'WEBM 720p (Video)', category: 'video', ext: 'webm' },
+  '244': { label: 'WEBM 480p (Video)', category: 'video', ext: 'webm' },
+  '243': { label: 'WEBM 360p (Video)', category: 'video', ext: 'webm' },
+  '140': { label: 'M4A Audio 128k', category: 'audio', ext: 'm4a' },
+  '139': { label: 'M4A Audio 48k', category: 'audio', ext: 'm4a' },
+  '251': { label: 'WEBM Audio 160k', category: 'audio', ext: 'webm' },
+  '250': { label: 'WEBM Audio 70k', category: 'audio', ext: 'webm' },
+  '249': { label: 'WEBM Audio 50k', category: 'audio', ext: 'webm' }
+};
+
+function cleanGoogleVideoUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    for (const p of ['range', 'rn', 'rbuf', 'ump', 'srfvp', 'alr']) {
+      u.searchParams.delete(p);
+    }
+    return u.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
 // Intercept network media responses (IDM-style sniffer)
 chrome.webRequest.onHeadersReceived.addListener(
   (details) => {
@@ -233,44 +269,56 @@ chrome.webRequest.onHeadersReceived.addListener(
       if (name === 'content-length') contentLength = parseInt(h.value || '0', 10) || 0;
     }
 
-    const meta = detectMediaMeta(details.url, contentType);
-    if (!meta) return;
-
     const isGoogleVideo = details.url.includes('googlevideo.com/videoplayback');
-    const isRangeChunk = details.url.includes('range=') || details.statusCode === 206;
 
-    // Ignore tiny non-stream media snippets (like < 15KB UI sound effects) unless it's a manifest
-    if (meta.category !== 'stream' && contentLength > 0 && contentLength < 15360 && !isGoogleVideo) {
-      return;
-    }
-
-    // For YouTube googlevideo URLs, label adaptive video/audio streams clearly
-    let formatLabel = meta.format;
+    // Khusus YouTube googlevideo.com (sering memakai Content-Type: application/vnd.yt-ump atau octet-stream)
     if (isGoogleVideo) {
       try {
         const u = new URL(details.url);
-        const mimeParam = u.searchParams.get('mime') || '';
         const itag = u.searchParams.get('itag') || '';
-        if (mimeParam.startsWith('audio/')) {
-          meta.category = 'audio';
-          formatLabel = `YT Audio${itag ? ` (itag ${itag})` : ''}`;
-        } else if (mimeParam.startsWith('video/')) {
-          meta.category = 'video';
-          formatLabel = `YT Video${itag ? ` (itag ${itag})` : ''}`;
-        }
+        const mimeParam = (u.searchParams.get('mime') || '').toLowerCase();
+        const clen = parseInt(u.searchParams.get('clen') || '0', 10) || 0;
+        const mapped = YT_ITAG_MAP[itag];
+
+        let category = mapped?.category || (mimeParam.startsWith('audio/') ? 'audio' : 'video');
+        let ext = mapped?.ext || (mimeParam.includes('webm') ? 'webm' : category === 'audio' ? 'm4a' : 'mp4');
+        let formatLabel = mapped?.label || `YT ${category === 'audio' ? 'Audio' : 'Video'}${itag ? ` (${itag})` : ''}`;
+
+        const fullUrl = cleanGoogleVideoUrl(details.url);
+        const fileSize = clen > 0 ? clen : contentLength;
+
+        recordMediaItem(details.tabId, {
+          url: fullUrl,
+          filename: `youtube_${itag || category}.${ext}`,
+          format: formatLabel,
+          category,
+          ext,
+          size: fileSize,
+          isAdaptiveStream: true,
+          source: 'network'
+        });
       } catch {
-        // ignore
+        // ignore parse errors
       }
+      return;
+    }
+
+    const meta = detectMediaMeta(details.url, contentType);
+    if (!meta) return;
+
+    // Ignore tiny non-stream media snippets (like < 15KB UI sound effects) unless it's a manifest
+    if (meta.category !== 'stream' && contentLength > 0 && contentLength < 15360) {
+      return;
     }
 
     recordMediaItem(details.tabId, {
       url: details.url,
       filename: extractFilenameFromUrl(details.url, meta.ext),
-      format: formatLabel,
+      format: meta.format,
       category: meta.category,
       ext: meta.ext,
       size: contentLength,
-      isAdaptiveStream: isGoogleVideo && isRangeChunk,
+      isAdaptiveStream: false,
       source: 'network'
     });
   },
@@ -326,10 +374,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           };
           return recordMediaItem(tabId, {
             url: raw.url,
-            filename: raw.filename || extractFilenameFromUrl(raw.url, meta.ext),
-            format: meta.format,
-            category: meta.category,
-            ext: meta.ext,
+            filename: raw.filename || extractFilenameFromUrl(raw.url, raw.ext || meta.ext),
+            format: raw.format || meta.format,
+            category: raw.category || meta.category,
+            ext: raw.ext || meta.ext,
             size: raw.size || 0,
             isAdaptiveStream: false,
             source: 'dom'
