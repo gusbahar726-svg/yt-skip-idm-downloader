@@ -269,44 +269,9 @@ chrome.webRequest.onHeadersReceived.addListener(
       if (name === 'content-length') contentLength = parseInt(h.value || '0', 10) || 0;
     }
 
-    const isGoogleVideo = details.url.includes('googlevideo.com/videoplayback');
-
-    // Khusus YouTube googlevideo.com
-    if (isGoogleVideo) {
-      // Abaikan request POST / SABR / UMP karena tidak bisa diunduh lewat GET biasa (hanya menghasilkan file 31 bytes)
-      if (details.method !== 'GET' || details.url.includes('sabr=1') || details.url.includes('ump=1')) {
-        return;
-      }
-      try {
-        const u = new URL(details.url);
-        const itag = u.searchParams.get('itag') || '';
-        const mimeParam = (u.searchParams.get('mime') || '').toLowerCase();
-        const clen = parseInt(u.searchParams.get('clen') || '0', 10) || 0;
-        const mapped = YT_ITAG_MAP[itag];
-
-        // Abaikan jika tidak ada itag atau bukan stream yang jelas
-        if (!itag && !mimeParam) return;
-
-        let category = mapped?.category || (mimeParam.startsWith('audio/') ? 'audio' : 'video');
-        let ext = mapped?.ext || (mimeParam.includes('webm') ? 'webm' : category === 'audio' ? 'm4a' : 'mp4');
-        let formatLabel = mapped?.label || `YT ${category === 'audio' ? 'Audio' : 'Video'}${itag ? ` (${itag})` : ''}`;
-
-        const fullUrl = cleanGoogleVideoUrl(details.url);
-        const fileSize = clen > 0 ? clen : contentLength;
-
-        recordMediaItem(details.tabId, {
-          url: fullUrl,
-          filename: `youtube_${itag || category}.${ext}`,
-          format: formatLabel,
-          category,
-          ext,
-          size: fileSize,
-          isAdaptiveStream: true,
-          source: 'network'
-        });
-      } catch {
-        // ignore parse errors
-      }
+    // Abaikan googlevideo.com/videoplayback karena YouTube memblokir unduhan langsung (403 / .txt / 31 bytes).
+    // Untuk YouTube gunakan tombol "Unduh" (YT-IDM Helper / yt-dlp) di popup & tombol melayang.
+    if (details.url.includes('googlevideo.com/videoplayback')) {
       return;
     }
 

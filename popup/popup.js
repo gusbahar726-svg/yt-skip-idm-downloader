@@ -13,6 +13,7 @@ const els = {
   toggleOverlay: document.getElementById('toggleOverlay'),
   ytPresetCard: document.getElementById('ytPresetCard'),
   ytFormatSelect: document.getElementById('ytFormatSelect'),
+  downloadYtHelperBtn: document.getElementById('downloadYtHelperBtn'),
   copyYtDlpBtn: document.getElementById('copyYtDlpBtn'),
   mediaCount: document.getElementById('mediaCount'),
   clearListBtn: document.getElementById('clearListBtn'),
@@ -189,11 +190,18 @@ async function init() {
       currentTab.url.includes('youtube.com/shorts/');
     if (isYtVideo) {
       els.ytPresetCard.classList.remove('hidden');
+      els.downloadYtHelperBtn.addEventListener('click', () => {
+        const format = els.ytFormatSelect.value;
+        const protocolUrl = `ytidm://download?format=${encodeURIComponent(format)}&url=${encodeURIComponent(currentTab.url)}`;
+        chrome.tabs.update(currentTab.id, { url: protocolUrl }).catch(() => {
+          window.open(protocolUrl, '_self');
+        });
+      });
       els.copyYtDlpBtn.addEventListener('click', () => {
         const cmd = buildYtDlpCommand(currentTab.url, els.ytFormatSelect.value);
         navigator.clipboard.writeText(cmd).then(() => {
-          els.copyYtDlpBtn.textContent = 'Tersalin!';
-          setTimeout(() => (els.copyYtDlpBtn.textContent = 'Salin Perintah'), 1500);
+          els.copyYtDlpBtn.textContent = 'OK!';
+          setTimeout(() => (els.copyYtDlpBtn.textContent = 'Salin'), 1500);
         });
       });
     }

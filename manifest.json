@@ -42,16 +42,6 @@
     },
     {
       "matches": [
-        "*://*.youtube.com/*"
-      ],
-      "js": [
-        "content/yt-page-bridge.js"
-      ],
-      "world": "MAIN",
-      "run_at": "document_idle"
-    },
-    {
-      "matches": [
         "<all_urls>"
       ],
       "js": [

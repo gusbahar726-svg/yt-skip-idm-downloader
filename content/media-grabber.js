@@ -220,14 +220,14 @@
     }
     panel.appendChild(listEl);
 
-    // YouTube High-Res Format Helper (for adaptive DASH streams)
+    // YouTube Download (via YT-IDM Helper)
     if (ytMode) {
       const ytBox = document.createElement('div');
       ytBox.className = 'yt-idm-ytdlp';
 
       const ytTitle = document.createElement('div');
       ytTitle.className = 'yt-idm-ytdlp-title';
-      ytTitle.textContent = 'YouTube Full HD / Audio (Salin Perintah yt-dlp):';
+      ytTitle.textContent = 'Download YouTube (MP4 / MP3):';
 
       const ytRow = document.createElement('div');
       ytRow.className = 'yt-idm-ytdlp-row';
@@ -241,14 +241,24 @@
         <option value="webm_best">MKV Kualitas Tertinggi (4K)</option>
       `;
 
+      const dlYtBtn = document.createElement('button');
+      dlYtBtn.className = 'yt-idm-btn';
+      dlYtBtn.textContent = 'Unduh';
+      dlYtBtn.addEventListener('click', () => {
+        const protocolUrl = `ytidm://download?format=${encodeURIComponent(select.value)}&url=${encodeURIComponent(location.href)}`;
+        window.location.href = protocolUrl;
+      });
+
       const copyCmdBtn = document.createElement('button');
-      copyCmdBtn.className = 'yt-idm-btn';
+      copyCmdBtn.className = 'yt-idm-btn secondary';
       copyCmdBtn.textContent = 'Salin';
+      copyCmdBtn.title = 'Salin perintah yt-dlp manual';
       copyCmdBtn.addEventListener('click', () => {
         copyToClipboard(buildYtDlpCommand(select.value), copyCmdBtn);
       });
 
       ytRow.appendChild(select);
+      ytRow.appendChild(dlYtBtn);
       ytRow.appendChild(copyCmdBtn);
       ytBox.appendChild(ytTitle);
       ytBox.appendChild(ytRow);

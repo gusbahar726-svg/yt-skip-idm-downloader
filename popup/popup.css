@@ -157,6 +157,18 @@ body {
   font-size: 12px;
 }
 
+.helper-hint {
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.helper-hint code {
+  color: #cbd5e1;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
 .section-head {
   display: flex;
   align-items: center;
