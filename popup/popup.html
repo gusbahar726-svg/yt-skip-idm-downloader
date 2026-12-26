@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YT AdSkipper & IDM Grabber</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="../icons/icon48.png" alt="Logo" class="logo" />
+      <div>
+        <h1>YT Skip & IDM Grabber</h1>
+        <p class="subtitle">Skip iklan & download berbagai media</p>
+      </div>
+    </div>
+    <div class="stat-pill" title="Total iklan YouTube yang di-skip">
+      <span id="adsCount">0</span>
+      <small>Iklan</small>
+    </div>
+  </header>
+
+  <section class="card settings-card">
+    <label class="toggle-row">
+      <span>Auto-Skip Iklan YouTube</span>
+      <input type="checkbox" id="toggleAutoSkip" checked />
+      <span class="switch"></span>
+    </label>
+    <label class="toggle-row">
+      <span>Sembunyikan Banner Iklan</span>
+      <input type="checkbox" id="toggleHideBanners" checked />
+      <span class="switch"></span>
+    </label>
+    <label class="toggle-row">
+      <span>Tombol Melayang Gaya IDM</span>
+      <input type="checkbox" id="toggleOverlay" checked />
+      <span class="switch"></span>
+    </label>
+  </section>
+
+  <section id="ytPresetCard" class="card yt-card hidden">
+    <div class="section-head">
+      <span>YouTube Full HD / Audio (yt-dlp)</span>
+    </div>
+    <div class="yt-controls">
+      <select id="ytFormatSelect">
+        <option value="mp4_1080">MP4 1080p (Video + Audio)</option>
+        <option value="mp4_720">MP4 720p (Video + Audio)</option>
+        <option value="mp3">MP3 Audio Terbaik</option>
+        <option value="webm_best">MKV Kualitas Tertinggi (4K)</option>
+      </select>
+      <button id="copyYtDlpBtn" class="btn primary">Salin Perintah</button>
+    </div>
+  </section>
+
+  <section class="media-section">
+    <div class="section-head">
+      <span>Media Terdeteksi (<strong id="mediaCount">0</strong>)</span>
+      <button id="clearListBtn" class="link-btn" title="Bersihkan daftar tab ini">Bersihkan</button>
+    </div>
+
+    <div class="filter-tabs" id="filterTabs">
+      <button class="tab active" data-filter="all">Semua</button>
+      <button class="tab" data-filter="video">Video</button>
+      <button class="tab" data-filter="audio">Audio</button>
+      <button class="tab" data-filter="stream">Stream</button>
+    </div>
+
+    <div id="mediaList" class="media-list">
+      <div class="empty-state">
+        Putar video/audio di halaman ini untuk mendeteksi file media (MP4, WebM, MP3, M3U8, dll).
+      </div>
+    </div>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>
