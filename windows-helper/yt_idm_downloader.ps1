@@ -16,9 +16,10 @@ if ((Test-Path $wingetLinks) -and ($env:Path -notlike "*$wingetLinks*")) {
   $env:Path = "$wingetLinks;$env:Path"
 }
 
-# Parse parameter dari ytidm://download?format=...&url=...
-if ($ProtocolUri -notmatch '^ytidm://download\?(.+)$') {
-  Write-Host "[ERROR] Format URI tidak valid." -ForegroundColor Red
+# Parse parameter dari ytidm://download?format=... atau ytidm://download/?format=... (Chrome menambahkan '/')
+$cleanUri = $ProtocolUri.Trim()
+if ($cleanUri -notmatch '^ytidm://download/?\?(.+)$') {
+  Write-Host "[ERROR] Format URI tidak valid: $cleanUri" -ForegroundColor Red
   Read-Host "Tekan Enter untuk menutup"
   exit 1
 }
